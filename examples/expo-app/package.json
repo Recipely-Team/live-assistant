@@ -1,6 +1,6 @@
 {
   "name": "@live-assistant/example-expo-app",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -19,7 +19,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
-    "react-native-audio-api": "^0.13.3",
+    "react-native-audio-api": "^1.0.0",
     "react-native-web": "^0.21.2"
   },
   "devDependencies": {

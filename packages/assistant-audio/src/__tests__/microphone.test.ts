@@ -15,6 +15,8 @@ interface Probe {
   /** Every `setAudioSessionActivity` call, in order — the session is exclusive. */
   sessionActive: boolean[];
   recorderThrows: boolean;
+  /** The options each recorder was created with. */
+  recorderOptions: unknown[];
   stopped: number;
   deliver?: (event: unknown) => void;
 }
@@ -26,13 +28,14 @@ jest.mock('react-native-audio-api', () => {
   return {
     AudioManager: {
       requestRecordingPermissions: () => at().answer(),
-      setAudioSessionOptions: () => undefined,
+      setSystemOptions: () => undefined,
       setAudioSessionActivity: async (active: boolean) => {
         at().sessionActive.push(active);
       },
     },
     AudioRecorder: class {
-      constructor() {
+      constructor(options?: unknown) {
+        at().recorderOptions.push(options);
         if (at().recorderThrows) throw new Error('recorder busy');
       }
       onAudioReady(_options: unknown, callback: (event: unknown) => void): void {
@@ -52,6 +55,7 @@ beforeEach(() => {
     answer: () => Promise.resolve('Granted'),
     sessionActive: [],
     recorderThrows: false,
+    recorderOptions: [],
     stopped: 0,
   };
 });
@@ -117,6 +121,19 @@ describe('Microphone capture', () => {
     await microphone.start(16_000, () => undefined);
 
     expect(probe().stopped).toBe(1);
+  });
+});
+
+describe('Microphone echo cancellation', () => {
+  // Android barge-in: without the voiceCommunication preset the platform canceller
+  // stays off, the assistant hears itself, and the user cannot interrupt it.
+  it('opens the recorder on the platform echo canceller on both platforms', async () => {
+    const microphone = new Microphone();
+
+    await microphone.start(16000, () => undefined);
+
+    expect(probe().recorderOptions).toEqual([{ androidInputPreset: 'voiceCommunication', iosVoiceProcessing: true }]);
+    expect(microphone.cancelsEcho).toBe(true);
   });
 });
 
