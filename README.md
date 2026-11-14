@@ -279,7 +279,7 @@ These behaviours are built in, and each one fixes a problem seen in production:
 - **Start order.** It asks for the microphone before spending a token, and subscribes before connecting.
 - **Abandoned starts.** Calling `stop()` while a session is starting releases everything that was opened.
 - **Interruptions.** When the user talks over the assistant, the unheard audio is dropped.
-- **Echo.** Where a platform cannot cancel echo (Android's default recorder), the microphone is held shut while the assistant is audible.
+- **Echo.** iOS and Android both cancel the app's own voice, so the user can interrupt. A microphone that cannot (`cancelsEcho` false) is held shut while the assistant is audible.
 - **Transcript.** Fragments are joined into messages. `thinking` is shown between the user finishing and the reply starting, and `no_answer` is raised when nothing comes back.
 - **Tool calls.** They run one at a time, and every call is answered, including unknown names and handlers that throw. Calls the model withdraws never run.
 - **Handovers.** When the provider hands the session over (`goAway`), it reconnects through `getConnection({ resumptionHandle })` with a limit on attempts.
@@ -293,7 +293,7 @@ Failures come back as codes, never as user-facing text. The widget maps them thr
 
 ## Notes
 
-- **Audio.** `@live-assistant/audio` needs `react-native-audio-api` (≥ 0.13.3) on native. On the web it uses Web Audio. On iOS the session runs in `voiceChat` mode, which gives echo cancellation. Android's recorder has none, which is why the controller's echo gate exists.
+- **Audio.** `@live-assistant/audio` needs `react-native-audio-api` (≥ 1.0.0) on native. On the web it uses Web Audio. On iOS the session runs in `voiceChat` mode with voice processing; on Android the recorder uses the `voiceCommunication` preset. Both give echo cancellation. The controller's echo gate remains for a microphone that has none.
 - **Widget requirements.** The widget needs React Native 0.76 or later. The panel's shadow uses `boxShadow`, which renders on the New Architecture and on the web; on the old architecture the panel simply has no shadow. Pass safe-area insets through `style` (for example `style={{ bottom: insets.bottom + 16 }}`) so the orb clears the iOS home indicator.
 - **Model names.** Verify the model you configure. A model can appear in the model list and still not be callable.
 - **Configuration lives in the token.** Gemini fixes the session setup when the token is minted, and a setup sent by the client is discarded.
@@ -310,7 +310,7 @@ Failures come back as codes, never as user-facing text. The widget maps them thr
 | `closed_before_ready` | Gemini closed during the handshake. Almost always a token that was already used — they are single-use |
 | `no_answer` | The model produced nothing for a turn. Usually the tools you declared at mint time do not match what the app registered |
 | Nothing is heard, no error | The token was minted without audio output, or the player was never prepared. Check `AssistantStatus` reaches `speaking` |
-| It works on iOS and echoes on Android | Expected: Android's recorder has no echo cancellation, so the controller holds the microphone shut while the assistant is audible. Do not send audio yourself while `speaking` |
+| The assistant hears itself on Android | Make sure `react-native-audio-api` is ≥ 1.0.0: older versions open the recorder without the `voiceCommunication` preset, so Android's echo canceller stays off |
 | On the web, `start()` never settles | The session was started outside a user gesture. A browser leaves `AudioContext.resume()` pending until the page has been interacted with, so start from a press — which is what the orb already is |
 | The assistant answers about something mentioned earlier, not what is on screen | A tool-design problem, not a library one: give your screen-reading tools the current screen's state, not the conversation's memory |
 

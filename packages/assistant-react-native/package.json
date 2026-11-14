@@ -1,6 +1,6 @@
 {
   "name": "@live-assistant/react-native",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "One install for a voice assistant in a React Native or Expo app: the session, a Gemini Live connection, microphone and playback, React bindings and a ready-made widget, all re-exported from one place.",
   "license": "MIT",
   "author": "Recep Tayyip Ekşi",
@@ -41,15 +41,15 @@
     "access": "public"
   },
   "dependencies": {
-    "@live-assistant/audio": "0.3.5",
-    "@live-assistant/core": "0.3.5",
-    "@live-assistant/gemini": "0.3.5",
-    "@live-assistant/react": "0.3.5",
-    "@live-assistant/widget": "0.3.5"
+    "@live-assistant/audio": "0.4.0",
+    "@live-assistant/core": "0.4.0",
+    "@live-assistant/gemini": "0.4.0",
+    "@live-assistant/react": "0.4.0",
+    "@live-assistant/widget": "0.4.0"
   },
   "peerDependencies": {
     "react": ">=18",
     "react-native": ">=0.76",
-    "react-native-audio-api": ">=0.13.3"
+    "react-native-audio-api": ">=1.0.0"
   }
 }

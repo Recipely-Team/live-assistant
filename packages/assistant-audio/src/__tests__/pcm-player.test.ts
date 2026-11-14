@@ -15,9 +15,6 @@
 
 import { PcmPlayer } from '../pcm-player';
 
-const RealQueueSourceNode: { prototype: { start: (when?: number, offset?: number) => void } } =
-  jest.requireActual('react-native-audio-api/lib/module/core/AudioBufferQueueSourceNode').default;
-
 interface Probe {
   started: unknown[][];
   opened: unknown[];
@@ -32,8 +29,9 @@ const HARDWARE_RATE = 48_000;
 const MODEL_RATE = 24_000;
 
 jest.mock('react-native-audio-api', () => {
+  // 1.0 seals its subpaths behind `exports`, so the real class is reached by file.
   const Real = jest.requireActual(
-    'react-native-audio-api/lib/module/core/AudioBufferQueueSourceNode',
+    `${__dirname}/../../../../node_modules/react-native-audio-api/lib/module/core/AudioBufferQueueSourceNode`,
   ).default;
   const at = (): Probe => (globalThis as never as { __probe: Probe }).__probe;
 
@@ -58,6 +56,9 @@ jest.mock('react-native-audio-api', () => {
         enqueueBuffer: () => undefined,
       };
       queue.connect = () => undefined;
+      // Class fields the skipped constructor would have set (1.0's start checks both).
+      queue.state = 0;
+      queue.context = { markRunningOnSourceStart: () => undefined };
       queue.clearBuffers = () => {
         at().cleared += 1;
       };
@@ -66,7 +67,7 @@ jest.mock('react-native-audio-api', () => {
 
     createBuffer(channels: number, length: number, rate: number): unknown {
       at().buffers.push({ channels, length, rate });
-      return { buffer: {}, copyToChannel: () => undefined };
+      return { buffer: {}, copyToChannel: () => undefined, invalidateChannelDataCache: () => undefined };
     }
 
     async close(): Promise<void> {}
@@ -106,19 +107,6 @@ describe('PcmPlayer', () => {
     player.enqueue(new Float32Array(2_400));
 
     expect(probe().buffers).toEqual([{ channels: 1, length: 4_800, rate: HARDWARE_RATE }]);
-  });
-
-  // The trap itself, pinned: `start(when = 0, offset = -1)` is the library's
-  // own signature and its own guard throws on a negative offset, so the
-  // no-argument call its types invite always raised.
-  it('shows that the library rejects its own default offset', () => {
-    const queue = Object.create(RealQueueSourceNode.prototype) as {
-      node: unknown;
-      start: (when?: number, offset?: number) => void;
-    };
-    queue.node = { start: () => undefined };
-
-    expect(() => queue.start()).toThrow(/offset must be a finite non-negative number: -1/);
   });
 });
 

@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 import { AssistantFailureCode, LevelTimeline, fail, ok, resample } from '@live-assistant/core';
 import type { AssistantFailure, AssistantMicrophone, Result } from '@live-assistant/core';
@@ -11,12 +10,12 @@ import type { AssistantFailure, AssistantMicrophone, Result } from '@live-assist
  *   recorder documents `sampleRate` as a preference, so every frame is
  *   converted from the rate the buffer actually reports. Frames sent at the
  *   wrong rate do not error — the model simply hears them sped up.
- * - **Echo cancellation is iOS-only, and the split is the library's.**
- *   `voiceChat` puts the session on Apple's Voice-Processing I/O unit, which
- *   cancels the app's own output. Android's recorder opens its input without
- *   the `VoiceCommunication` preset that engages the platform's canceller, so
- *   `cancelsEcho` is false there and the caller should stop sending while the
- *   assistant is audible.
+ * - **Both platforms cancel the app's own voice, so the user can interrupt.**
+ *   On iOS the `voiceChat` session and the recorder's voice processing put
+ *   capture on Apple's Voice-Processing I/O unit. On Android the recorder opens
+ *   its input with the `voiceCommunication` preset, which engages the
+ *   platform's echo canceller and noise suppressor (the default,
+ *   `voiceRecognition`, applies none). `cancelsEcho` is therefore true on both.
  * - **The audio session is exclusive until it is handed back.** Left active
  *   after a failed or finished capture, it keeps the user's music silent until
  *   the app restarts — so every exit path deactivates it.
@@ -34,7 +33,7 @@ const PERMISSION_GRANTED = 'Granted';
 const reasonOf = (error: unknown): string | undefined => (error instanceof Error ? error.message : undefined);
 
 export class Microphone implements AssistantMicrophone {
-  readonly cancelsEcho = Platform.OS === 'ios';
+  readonly cancelsEcho = true;
 
   private recorder: AudioRecorder | null = null;
   private readonly levels = new LevelTimeline();
@@ -68,14 +67,12 @@ export class Microphone implements AssistantMicrophone {
       // closure belonging to a session that had ended.
       if (this.recorder !== null) await this.stop();
 
-      AudioManager.setAudioSessionOptions({
-        iosCategory: 'playAndRecord',
-        iosMode: 'voiceChat',
-        iosOptions: ['defaultToSpeaker', 'allowBluetoothHFP'],
+      AudioManager.setSystemOptions({
+        ios: { category: 'playAndRecord', mode: 'voiceChat', options: ['defaultToSpeaker', 'allowBluetoothHFP'] },
       });
       await AudioManager.setAudioSessionActivity(true);
 
-      const recorder = new AudioRecorder();
+      const recorder = new AudioRecorder({ androidInputPreset: 'voiceCommunication', iosVoiceProcessing: true });
       recorder.onAudioReady({ sampleRate, bufferLength: BUFFER_FRAMES, channelCount: MONO }, (event) => {
         const samples = resample(event.buffer.getChannelData(FIRST_CHANNEL), event.buffer.sampleRate, sampleRate);
         this.levels.push(samples, sampleRate, this.clock());

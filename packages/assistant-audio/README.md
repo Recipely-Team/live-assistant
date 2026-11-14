@@ -82,11 +82,10 @@ and a real `level()`, and `flush()` takes it back to zero.
   glow moves with what is heard, not with what has arrived.
 - **`remainingSeconds()`** says how much audio has not been heard yet — the
   number the echo gate and the interruption flush are built on.
-- **Echo differs by platform.** iOS runs the session in `voiceChat` mode, which
-  cancels the app's own output, so `cancelsEcho` is true and the user can
-  interrupt freely. Android has none, so `cancelsEcho` is false and
-  `AssistantController` holds the microphone shut while the assistant is
-  audible. Do not send audio yourself during `speaking`.
+- **Both platforms cancel echo.** iOS runs the session in `voiceChat` mode with
+  voice processing; Android opens the recorder with the `voiceCommunication`
+  input preset, which engages the platform's echo canceller. `cancelsEcho` is
+  true on both, so the user can interrupt the assistant mid-sentence.
 
 ## Failures
 

@@ -15,8 +15,9 @@ import type { AssistantFailure, AssistantPlayer, Result } from '@live-assistant/
  *   meet it.** Asking Android's audio HAL for a rate it does not run at is a
  *   request it may honour, quietly refuse, or crash on (a native SIGSEGV in
  *   `libaudioclient.so` was reported). Conversion is free when rates agree.
- * - **`start(0, 0)`, both arguments explicit.** The library's default offset
- *   is -1 and its own guard rejects -1, so the no-argument call throws.
+ * - **`start(0, 0)`, both arguments explicit.** Before 1.0 the library's
+ *   default offset was -1 and its own guard rejected it; explicit arguments
+ *   work on every version.
  * - **Levels follow the playhead.** Each chunk is laid on a timeline against
  *   the context's `currentTime` where the previous one ends, as the queue plays
  *   it, so `level()` is the loudness of what is heard now.
