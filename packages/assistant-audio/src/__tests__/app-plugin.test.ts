@@ -15,7 +15,7 @@
 const applied: { config: unknown; options: Record<string, unknown> }[] = [];
 
 jest.mock(
-  'react-native-audio-api/app.plugin',
+  'react-native-audio-api/app.plugin.js',
   () => ({
     // Shaped like the real module: the function is under `default`.
     __esModule: true,

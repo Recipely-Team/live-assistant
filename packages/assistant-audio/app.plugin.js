@@ -21,10 +21,10 @@
  *   `react-native-audio-api` directly and not use this plugin — and be ready to
  *   justify the background mode to App Review.
  */
-// `react-native-audio-api/app.plugin` re-exports a transpiled ES module, so the
+// `react-native-audio-api/app.plugin.js` (the only spelling 1.0 exports) re-exports a transpiled ES module, so the
 // function is under `default`. Taking the module itself hands Expo an object and
 // prebuild dies with "withAudioAPI is not a function".
-const audioApiPlugin = require('react-native-audio-api/app.plugin');
+const audioApiPlugin = require('react-native-audio-api/app.plugin.js');
 const withAudioAPI = audioApiPlugin.default || audioApiPlugin;
 
 const DEFAULT_MICROPHONE_PERMISSION =
