@@ -79,11 +79,28 @@ describe('mintGeminiLiveToken', () => {
           ],
         },
       ],
+      realtimeInputConfig: {
+        automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH', silenceDurationMs: 500 },
+      },
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
       sessionResumption: { handle: 'h-1' },
     });
+  });
+
+  // Left to the server, the end of a turn waits ~800 ms of silence: every answer felt late.
+  it('ends the user\'s turn after a short pause, or the one the app sets', async () => {
+    const { fetchImpl, requests } = fakeFetch(() => new Response(JSON.stringify({ name: 'auth_tokens/abc' })));
+
+    await mintGeminiLiveToken({ ...base, fetch: fetchImpl });
+    await mintGeminiLiveToken({ ...base, fetch: fetchImpl, endOfTurnSilenceMs: 700 });
+
+    expect(requests[0]!.body.bidiGenerateContentSetup.realtimeInputConfig.automaticActivityDetection).toEqual({
+      endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+      silenceDurationMs: 500,
+    });
+    expect(requests[1]!.body.bidiGenerateContentSetup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs).toBe(700);
   });
 
   it('leaves out what the app did not configure, and still enables resumption', async () => {

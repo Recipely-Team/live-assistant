@@ -73,6 +73,11 @@ await fetch(`${GENERATE_URL}/${model}:generateContent?key=${apiKey}`, {
 `resumptionHandle` comes from the app when a session is being resumed after the
 provider handed it over; pass it through and the conversation continues.
 
+`endOfTurnSilenceMs` (default 500) is how long a pause ends the user's turn. The
+server's own default is about 800 ms, which users hear as a slow answer every
+time; below ~300 a sentence with a breath in it is cut in two. End-of-speech
+sensitivity is always set high.
+
 ## It never throws
 
 Every outcome is a `Result`, and a failure carries everything there is to know
