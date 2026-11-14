@@ -13,7 +13,7 @@
     "config": "expo config --type introspect > /dev/null"
   },
   "dependencies": {
-    "@live-assistant/react-native": "0.3.5",
+    "@live-assistant/react-native": "0.4.0",
     "expo": "~57.0.22",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",

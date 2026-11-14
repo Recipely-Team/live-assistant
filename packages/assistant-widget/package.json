@@ -40,8 +40,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@live-assistant/core": "0.3.5",
-    "@live-assistant/react": "0.3.5"
+    "@live-assistant/core": "0.4.0",
+    "@live-assistant/react": "0.4.0"
   },
   "peerDependencies": {
     "react": ">=18",
