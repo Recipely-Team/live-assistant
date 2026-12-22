@@ -13,10 +13,11 @@ port, so other realtime providers can be added without changing your UI.
 | `@live-assistant/react-native` | **One install for an app**: everything below except the token server, re-exported | client (React Native / Expo) |
 | `@live-assistant/core` | The controller, the session port, tools, transcript, levels | anywhere |
 | `@live-assistant/gemini` | The Gemini Live session (socket, handshake, frames) | client |
+| `@live-assistant/openai` | The OpenAI Realtime (ChatGPT voice) session — experimental, not yet wired into the widget | client |
 | `@live-assistant/audio` | Microphone and speaker for iOS, Android and the web | client (React Native) |
 | `@live-assistant/react` | Headless hooks: state, transcript, per-frame levels, tools | client (React) |
 | `@live-assistant/widget` | A drop-in orb and panel, themed and worded by you | client (React Native / web) |
-| `@live-assistant/token-server` | Mints short-lived Gemini tokens, so your API key never ships | your server (Node ≥ 18) |
+| `@live-assistant/token-server` | Mints short-lived Gemini tokens and OpenAI Realtime secrets, so your API key never ships | your server (Node ≥ 18) |
 
 ## Where it runs
 
@@ -324,7 +325,7 @@ npm install
 npm run check      # lint, typecheck, build, test, and pack every package
 ```
 
-The seven packages live in one npm workspace and share one version number.
+The eight packages live in one npm workspace and share one version number.
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the layout, the standards and the
 release steps.
 

@@ -2,12 +2,13 @@
 
 ## Layout
 
-Seven packages under `packages/`, one npm name each. `packages/assistant-core`
+Eight packages under `packages/`, one npm name each. `packages/assistant-core`
 publishes `@live-assistant/core`, and so on.
 
 ```
 packages/assistant-core           the controller, ports, tools, transcript, levels
 packages/assistant-gemini         the Gemini Live session
+packages/assistant-openai         the OpenAI Realtime session (experimental)
 packages/assistant-audio          microphone and speaker (native + web)
 packages/assistant-react          headless hooks
 packages/assistant-widget         the drop-in orb and panel
@@ -74,7 +75,7 @@ test code in the same repository as the thing it tests.
 
 ## Releasing
 
-Versions move together: all seven packages share one version number, because the
+Versions move together: all eight packages share one version number, because the
 umbrella pins its members exactly and a mismatch is not installable. The gate
 fails on a tree where they disagree, or where the workspace root disagrees with
 them — the release tag is cut from the root.
@@ -98,7 +99,7 @@ which authenticates in whichever of two ways is available:
    grant, and no credential lives in this repository. It needs each package to
    name this workflow once on npmjs.com (the package's Settings → Trusted
    publisher → GitHub Actions, repository `Recipely-Team/live-assistant`,
-   workflow `release.yml`). Seven web forms; until all seven are filled in, the
+   workflow `release.yml`). Eight web forms (`@live-assistant/openai` is new and needs its own); until all eight are filled in, the
    registry treats the push as unauthenticated and answers `404 Not Found - PUT`,
    which reads like a missing package rather than a missing grant.
 2. **An `NPM_TOKEN` repository secret** — a granular access token with write
