@@ -13,9 +13,9 @@
  *   and `types` name, a README and a LICENSE; it carries no tests; and every
  *   dependency on a sibling package is pinned to the exact version being
  *   published, because the umbrella is not installable if one of its members
- *   resolves to a different version; and all seven packages, plus the workspace
+ *   resolves to a different version; and all eight packages, plus the workspace
  *   root the release tag is cut from, carry that one version.
- * - **Then it loads them.** The three packages Node can load are extracted into
+ * - **Then it loads them.** The packages Node can load are extracted into
  *   a throwaway `node_modules` and required, and one export of each is named.
  *   The structural checks above would pass a `main` that points at a real file
  *   which happens to be unloadable; requiring it is what proves the entry point.
@@ -41,6 +41,7 @@ const SCOPE = '@live-assistant/';
 const NODE_LOADABLE = {
   '@live-assistant/core': 'ToolRegistry',
   '@live-assistant/gemini': 'GeminiLiveSession',
+  '@live-assistant/openai': 'OpenAIRealtimeSession',
   '@live-assistant/token-server': 'mintGeminiLiveToken',
 };
 
@@ -137,7 +138,7 @@ for (const dir of packageDirs) {
   }
 }
 
-// --- the seven packages, and the root, carry one version --------------------
+// --- the eight packages, and the root, carry one version --------------------
 // The sibling-pin check above cannot see this on its own: nothing pins the token
 // server, so it could be left behind at the old version and still pass. The root
 // is checked because the release tag is cut from a `npm version` run that
