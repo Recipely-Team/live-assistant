@@ -1,4 +1,4 @@
-import { SessionEventKind } from '@live-assistant/core';
+import { AssistantFailureCode, SessionEventKind } from '@live-assistant/core';
 import type { SessionEvent } from '@live-assistant/core';
 import { GeminiLiveSession } from '../gemini-live-session';
 import type { GeminiLiveCredentials } from '../gemini-live-credentials';
@@ -398,6 +398,18 @@ describe('GeminiLiveSession', () => {
       expect(events).toEqual([{ kind: SessionEventKind.Usage, totalTokens: 5 }]);
     });
 
+    it('a frame that arrives as a slice of a larger buffer decodes only its own bytes', async () => {
+      const { socket, events } = await connected();
+      events.length = 0;
+      const payload = new TextEncoder().encode(JSON.stringify({ usageMetadata: { totalTokenCount: 9 } }));
+      const pool = new Uint8Array(payload.length + 40).fill(0x7a);
+      pool.set(payload, 17);
+
+      socket.onmessage?.({ data: pool.subarray(17, 17 + payload.length) });
+
+      expect(events).toEqual([{ kind: SessionEventKind.Usage, totalTokens: 9 }]);
+    });
+
     it('still reads a text frame, so a proxy that reframes them keeps working', async () => {
       const { socket, events } = await connected();
       events.length = 0;
@@ -417,5 +429,169 @@ describe('GeminiLiveSession', () => {
     socket.deliver({ usageMetadata: { totalTokenCount: 3 } });
 
     expect(seen).toEqual([]);
+  });
+});
+
+describe('GeminiLiveSession sending text and answers', () => {
+  const credentials: GeminiLiveCredentials = { token: 't', model: 'models/m', wsUrl: 'wss://example.test/live' };
+
+  const connected = async () => {
+    const sockets: FakeSocket[] = [];
+    const session = new GeminiLiveSession(() => {
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return socket as unknown as WebSocket;
+    });
+    const events: SessionEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    const pending = session.connect(credentials);
+    const socket = sockets[0]!;
+    socket.open();
+    socket.deliver({ setupComplete: {} });
+    await pending;
+    socket.sent.length = 0;
+    return { session, socket, sockets, events };
+  };
+
+  it('sends a typed turn as a complete user turn', async () => {
+    const { session, socket } = await connected();
+
+    session.sendText('çorba tarifi');
+
+    expect(socket.parsedSends()).toEqual([
+      { clientContent: { turns: [{ role: 'user', parts: [{ text: 'çorba tarifi' }] }], turnComplete: true } },
+    ]);
+  });
+
+  it('says nothing for an empty typed turn', async () => {
+    const { session, socket } = await connected();
+
+    session.sendText('');
+
+    expect(socket.sent).toEqual([]);
+  });
+
+  it('drops typed turns and tool answers once the socket has closed', async () => {
+    const { session, socket } = await connected();
+    session.close();
+    socket.sent.length = 0;
+
+    session.sendText('hello');
+    session.respondToTool({ id: '1', name: 'open' }, { ok: true });
+
+    expect(socket.sent).toEqual([]);
+  });
+
+  it('drops a send while the socket is still closing', async () => {
+    const { session, socket } = await connected();
+    socket.readyState = 2;
+
+    session.sendText('hello');
+    session.sendAudio(new Float32Array([0.1, 0.2]));
+
+    expect(socket.sent).toEqual([]);
+  });
+
+  it('drops audio sent before any socket exists', () => {
+    const session = new GeminiLiveSession(() => new FakeSocket() as unknown as WebSocket);
+
+    expect(() => session.sendAudio(new Float32Array([0.1]))).not.toThrow();
+  });
+
+  it('ignores a frame that is neither text nor bytes', async () => {
+    const { socket, events } = await connected();
+    events.length = 0;
+
+    socket.deliverRaw({ not: 'a frame' });
+    socket.deliverRaw(42);
+    socket.deliverRaw(null);
+
+    expect(events).toEqual([]);
+  });
+
+  it('reports a close before setup as closed before ready, then as an unexpected close', async () => {
+    const sockets: FakeSocket[] = [];
+    const session = new GeminiLiveSession(() => {
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return socket as unknown as WebSocket;
+    });
+    const events: SessionEvent[] = [];
+    session.subscribe((event) => events.push(event));
+
+    const pending = session.connect(credentials);
+    sockets[0]!.onclose?.();
+
+    await expect(pending).resolves.toEqual({ ok: false, failure: { code: AssistantFailureCode.ClosedBeforeReady } });
+    expect(events).toEqual([{ kind: SessionEventKind.Closed, expected: false }]);
+  });
+
+  it('reports a socket error as a socket failure', async () => {
+    const sockets: FakeSocket[] = [];
+    const session = new GeminiLiveSession(() => {
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return socket as unknown as WebSocket;
+    });
+
+    const pending = session.connect(credentials);
+    sockets[0]!.fail();
+
+    await expect(pending).resolves.toEqual({ ok: false, failure: { code: AssistantFailureCode.SocketFailed } });
+  });
+
+  it('does not change its answer when an error follows the acknowledgement', async () => {
+    const { socket, session } = await connected();
+
+    socket.fail();
+
+    expect(session.lastResumptionHandle).toBeNull();
+  });
+
+  it('times out as connect_timed_out, not as a close', async () => {
+    jest.useFakeTimers();
+    try {
+      const session = new GeminiLiveSession(() => new FakeSocket() as unknown as WebSocket);
+
+      const pending = session.connect(credentials);
+      await jest.advanceTimersByTimeAsync(15_000);
+
+      await expect(pending).resolves.toEqual({ ok: false, failure: { code: AssistantFailureCode.ConnectTimedOut } });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('closes the previous socket, as expected, when connecting again', async () => {
+    const { session, sockets, events } = await connected();
+
+    void session.connect(credentials);
+
+    expect(sockets[0]!.readyState).toBe(FakeSocket.CLOSED);
+    expect(events).toContainEqual({ kind: SessionEventKind.Closed, expected: true });
+    // The new socket's connect timer would otherwise outlive the test.
+    session.close();
+  });
+
+  it('opens a real WebSocket by default', async () => {
+    const urls: string[] = [];
+    const runtime = globalThis as unknown as { WebSocket: unknown };
+    const saved = runtime.WebSocket;
+    runtime.WebSocket = class extends FakeSocket {
+      constructor(url: string) {
+        super();
+        urls.push(url);
+      }
+    };
+    try {
+      const session = new GeminiLiveSession();
+
+      void session.connect(credentials);
+      session.close();
+
+      expect(urls).toEqual(['wss://example.test/live?access_token=t']);
+    } finally {
+      runtime.WebSocket = saved;
+    }
   });
 });

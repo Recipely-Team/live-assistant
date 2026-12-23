@@ -22,7 +22,7 @@ const app = express();
 app.post('/assistant/token', requireUser, async (req, res) => {
   const minted = await mintGeminiLiveToken({
     apiKey: process.env.GEMINI_API_KEY!,
-    model: 'models/gemini-3.1-flash-live-preview',
+    model: 'models/gemini-live-1',
     systemInstruction: 'You are the assistant inside Acme Notes. Be brief.',
     tools: toolDefinitions,
     voiceName: 'Aoede',

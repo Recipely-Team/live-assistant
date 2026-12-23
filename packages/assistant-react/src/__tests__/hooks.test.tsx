@@ -7,6 +7,7 @@ import { FakePlayer } from '@live-assistant/core/src/controller/__fixtures__/fak
 import { FakeSession } from '@live-assistant/core/src/controller/__fixtures__/fake-session';
 import { AssistantProvider } from '../assistant-provider';
 import { useAssistant } from '../use-assistant';
+import { useAssistantLevels } from '../use-assistant-levels';
 import { useAssistantState } from '../use-assistant-state';
 import { useAssistantTool } from '../use-assistant-tool';
 import { useLevelFrames } from '../use-level-frames';
@@ -196,5 +197,178 @@ describe('useAssistantTool', () => {
 
     act(() => renderer.unmount());
     expect(tools.definitions().map((definition) => definition.name)).not.toContain('scroll');
+  });
+});
+
+describe('useAssistant controls', () => {
+  function probe(controller: AssistantController<string>) {
+    const box: { latest?: ReturnType<typeof useAssistant>; entries: ReturnType<typeof useTranscript> } = { entries: [] };
+    const Probe = () => {
+      box.latest = useAssistant();
+      box.entries = useTranscript();
+      return null;
+    };
+    mount(controller, <Probe />);
+    return box;
+  }
+
+  it('stop returns a listening session to idle', async () => {
+    const { controller } = setup();
+    const box = probe(controller);
+    await act(async () => {
+      await box.latest!.start();
+    });
+    await act(async () => {
+      await box.latest!.stop();
+    });
+    expect(box.latest!.status).toBe(AssistantStatus.Idle);
+  });
+
+  it('setMuted sets the exact state, and setting it twice changes nothing', async () => {
+    const { controller } = setup();
+    const box = probe(controller);
+    await act(async () => {
+      await box.latest!.start();
+    });
+    act(() => box.latest!.setMuted(true));
+    act(() => box.latest!.setMuted(true));
+    expect(box.latest!.isMuted).toBe(true);
+    act(() => box.latest!.setMuted(false));
+    expect(box.latest!.isMuted).toBe(false);
+  });
+
+  it('a typed turn reaches the session and the transcript once a session is listening', async () => {
+    const { controller, session } = setup();
+    const box = probe(controller);
+    await act(async () => {
+      await box.latest!.start();
+    });
+    let wasSent = false;
+    act(() => {
+      wasSent = box.latest!.sendText('Bir çorba tarifi ver');
+    });
+    expect(wasSent).toBe(true);
+    expect(session.texts).toEqual(['Bir çorba tarifi ver']);
+    expect(box.entries).toEqual([expect.objectContaining({ speaker: Speaker.User, text: 'Bir çorba tarifi ver' })]);
+  });
+
+  it('a typed turn before start, or an empty one, is refused and sends nothing', async () => {
+    const { controller, session } = setup();
+    const box = probe(controller);
+    expect(box.latest!.sendText('hello')).toBe(false);
+    await act(async () => {
+      await box.latest!.start();
+    });
+    expect(box.latest!.sendText('')).toBe(false);
+    expect(session.texts).toEqual([]);
+  });
+
+  it('clearTranscript empties the rendered transcript', async () => {
+    const { controller, session } = setup();
+    const box = probe(controller);
+    await act(async () => {
+      await box.latest!.start();
+    });
+    act(() => session.emit({ kind: SessionEventKind.Transcript, speaker: Speaker.Assistant, text: 'Merhaba' }));
+    expect(box.entries).toHaveLength(1);
+    act(() => box.latest!.clearTranscript());
+    expect(box.entries).toEqual([]);
+  });
+});
+
+describe('useAssistantLevels', () => {
+  it('hands over the controller\'s own level sources, readable without re-rendering', () => {
+    const { controller } = setup();
+    let levels!: ReturnType<typeof useAssistantLevels>;
+    let renders = 0;
+    const Probe = () => {
+      renders += 1;
+      levels = useAssistantLevels();
+      return null;
+    };
+    mount(controller, <Probe />);
+    expect(levels.input).toBe(controller.inputLevel);
+    expect(levels.output).toBe(controller.outputLevel);
+    expect(typeof levels.output.level()).toBe('number');
+    expect(renders).toBe(1);
+  });
+
+  it('the input level is silent while the session is idle', () => {
+    const { controller } = setup();
+    let levels!: ReturnType<typeof useAssistantLevels>;
+    const Probe = () => {
+      levels = useAssistantLevels();
+      return null;
+    };
+    mount(controller, <Probe />);
+    expect(levels.input.level()).toBe(0);
+  });
+});
+
+describe('useLevelFrames timing', () => {
+  it('reports zero elapsed time on the first frame and the gap since the last after that', async () => {
+    const { controller } = setup();
+    const elapsed: number[] = [];
+    const Probe = () => {
+      useLevelFrames((_levels, seconds) => elapsed.push(seconds));
+      return null;
+    };
+    mount(controller, <Probe />);
+
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(elapsed[0]).toBe(0);
+    expect(elapsed.slice(1).every((seconds) => seconds > 0 && seconds < 0.1)).toBe(true);
+  });
+
+  it('calls the latest onFrame after a re-render, not the one it started with', async () => {
+    const { controller } = setup();
+    const calls: string[] = [];
+    const Probe = ({ tag }: { tag: string }) => {
+      useLevelFrames(() => calls.push(tag));
+      return null;
+    };
+    const renderer = mount(controller, <Probe tag="old" />);
+    act(() => {
+      renderer.update(
+        <AssistantProvider controller={controller}>
+          <Probe tag="new" />
+        </AssistantProvider>,
+      );
+    });
+    calls.length = 0;
+
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((tag) => tag === 'new')).toBe(true);
+  });
+
+  it('starts the frame loop again when re-enabled', async () => {
+    const { controller } = setup();
+    const frames: unknown[] = [];
+    const Probe = ({ enabled }: { enabled: boolean }) => {
+      useLevelFrames((levels) => frames.push(levels), enabled);
+      return null;
+    };
+    const renderer = mount(controller, <Probe enabled={false} />);
+    frames.length = 0;
+
+    act(() => {
+      renderer.update(
+        <AssistantProvider controller={controller}>
+          <Probe enabled />
+        </AssistantProvider>,
+      );
+    });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(frames.length).toBeGreaterThan(0);
   });
 });

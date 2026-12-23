@@ -65,7 +65,9 @@ export class LevelTimeline {
   }
 
   private dropBefore(now: number): void {
-    while (this.head < this.windows.length && (this.windows[this.head]?.end ?? 0) <= now) this.head++;
+    for (let spent = this.windows[this.head]; spent !== undefined && spent.end <= now; spent = this.windows[this.head]) {
+      this.head++;
+    }
     if (this.head > COMPACT_AFTER) {
       this.windows = this.windows.slice(this.head);
       this.head = 0;

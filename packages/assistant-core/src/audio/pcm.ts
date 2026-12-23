@@ -34,8 +34,8 @@ export function float32ToPcm16Base64(samples: Float32Array<ArrayBuffer>): string
   const bytes = new Uint8Array(samples.length * BYTES_PER_SAMPLE);
   const view = new DataView(bytes.buffer);
 
-  for (let i = 0; i < samples.length; i++) {
-    const sample = clamp(samples[i] ?? 0);
+  for (const [i, raw] of samples.entries()) {
+    const sample = clamp(raw);
     view.setInt16(i * BYTES_PER_SAMPLE, Math.round(sample * (sample < 0 ? -INT16_MIN : INT16_MAX)), true);
   }
   return bytesToBase64(bytes);

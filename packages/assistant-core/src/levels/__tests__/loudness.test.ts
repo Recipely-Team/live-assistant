@@ -25,3 +25,9 @@ describe('loudness', () => {
     expect(toDisplayLevel(0.0001)).toBe(0);
   });
 });
+
+describe('rms over a range that runs past the samples', () => {
+  it('counts the missing samples as silence rather than failing', () => {
+    expect(rms(new Float32Array([1, 1]), 0, 4)).toBeCloseTo(Math.sqrt(0.5));
+  });
+});

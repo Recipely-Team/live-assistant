@@ -68,6 +68,14 @@ describe('live-message-mapper', () => {
     ).toEqual([]);
   });
 
+  it('ignores inline data that names no mime type', () => {
+    expect(kinds({ serverContent: { modelTurn: { parts: [{ inlineData: { data: 'AAAA' } }] } } })).toEqual([]);
+  });
+
+  it('ignores an audio part with no data', () => {
+    expect(kinds({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm' } }] } } })).toEqual([]);
+  });
+
   describe('tool calls', () => {
     it('carries the id, the name and the raw args through', () => {
       expect(

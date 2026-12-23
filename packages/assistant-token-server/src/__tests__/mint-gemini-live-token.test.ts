@@ -167,3 +167,90 @@ describe('mintGeminiLiveToken', () => {
     expect(!minted.ok && minted.failure.code).toBe(TokenFailureCode.Malformed);
   });
 });
+
+describe('mintGeminiLiveToken with unusual answers', () => {
+  const respond = (body: string) => fakeFetch(() => new Response(body)).fetchImpl;
+
+  it.each([
+    ['not JSON at all', 'upstream gateway error'],
+    ['JSON that is not an object', '"just a string"'],
+    ['JSON null', 'null'],
+    ['a name that is not a string', '{"name":42}'],
+    ['an empty object', '{}'],
+  ])('reports %s as malformed and carries the text for the logs', async (_label, body) => {
+    const minted = await mintGeminiLiveToken({ ...base, fetch: respond(body) });
+
+    expect(minted).toEqual({ ok: false, failure: { code: TokenFailureCode.Malformed, detail: body } });
+  });
+
+  it('cuts a very long refusal to 500 characters for the logs', async () => {
+    const { fetchImpl } = fakeFetch(() => new Response('x'.repeat(2_000), { status: 503 }));
+
+    const minted = await mintGeminiLiveToken({ ...base, fetch: fetchImpl });
+
+    expect(!minted.ok && minted.failure).toMatchObject({ code: TokenFailureCode.Rejected, status: 503 });
+    expect(!minted.ok && minted.failure.detail).toHaveLength(500);
+  });
+
+  it('reports a body that cannot be read as unreachable', async () => {
+    const broken = { ok: true, status: 200, text: () => Promise.reject(new Error('aborted')) } as unknown as Response;
+    const { fetchImpl } = fakeFetch(() => broken);
+
+    const minted = await mintGeminiLiveToken({ ...base, fetch: fetchImpl });
+
+    expect(!minted.ok && minted.failure).toMatchObject({ code: TokenFailureCode.Unreachable, detail: 'aborted' });
+  });
+
+  it('honours the session and start windows the app set', async () => {
+    const { fetchImpl, requests } = fakeFetch(() => new Response(JSON.stringify({ name: 'auth_tokens/abc' })));
+
+    const minted = await mintGeminiLiveToken({ ...base, fetch: fetchImpl, sessionLifetimeMs: 60_000, startWindowMs: 5_000 });
+
+    expect(requests[0]!.body).toMatchObject({
+      expireTime: '2026-09-11T12:01:00.000Z',
+      newSessionExpireTime: '2026-09-11T12:00:05.000Z',
+    });
+    expect(minted.ok && minted.value.expiresAt).toBe('2026-09-11T12:01:00.000Z');
+  });
+
+  it('uses the global fetch and the real clock when the app passes neither', async () => {
+    const runtime = globalThis as unknown as { fetch: unknown };
+    const saved = runtime.fetch;
+    const urls: string[] = [];
+    runtime.fetch = async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ name: 'auth_tokens/live' }));
+    };
+    try {
+      const before = Date.now();
+      const minted = await mintGeminiLiveToken({ apiKey: 'k', model: 'models/live' });
+
+      expect(urls).toEqual([`${GeminiEndpoints.mint}?key=k`]);
+      expect(minted.ok && Date.parse(minted.value.expiresAt)).toBeGreaterThanOrEqual(before);
+    } finally {
+      runtime.fetch = saved;
+    }
+  });
+});
+
+describe('mintGeminiLiveToken setup with partial configuration', () => {
+  const setupOf = async (extra: Record<string, unknown>) => {
+    const { fetchImpl, requests } = fakeFetch(() => new Response(JSON.stringify({ name: 'auth_tokens/abc' })));
+    await mintGeminiLiveToken({ ...base, fetch: fetchImpl, ...extra });
+    return requests[0]!.body.bidiGenerateContentSetup;
+  };
+
+  it('sends only the language when no voice was chosen', async () => {
+    expect((await setupOf({ languageCode: 'tr-TR' })).generationConfig.speechConfig).toEqual({ languageCode: 'tr-TR' });
+  });
+
+  it('sends only the voice when no language was chosen', async () => {
+    expect((await setupOf({ voiceName: 'Puck' })).generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } },
+    });
+  });
+
+  it('leaves tools out for an empty list', async () => {
+    expect(await setupOf({ tools: [] })).not.toHaveProperty('tools');
+  });
+});
