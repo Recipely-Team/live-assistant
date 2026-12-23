@@ -36,3 +36,38 @@ describe('toGeminiSchema', () => {
     expect(toGeminiSchema(schema)).toEqual({ ...schema, type: 'OBJECT' });
   });
 });
+
+describe('toGeminiSchema edges', () => {
+  it('returns a value that is not a schema as it came', () => {
+    expect(toGeminiSchema('text')).toBe('text');
+    expect(toGeminiSchema(7)).toBe(7);
+    expect(toGeminiSchema(null)).toBeNull();
+    expect(toGeminiSchema(undefined)).toBeUndefined();
+  });
+
+  it('converts each schema in an array, such as anyOf', () => {
+    expect(toGeminiSchema({ anyOf: [{ type: 'string' }, { type: 'number' }] })).toEqual({
+      anyOf: [{ type: 'STRING' }, { type: 'NUMBER' }],
+    });
+  });
+
+  it('keeps only the nullable flag for a union of null alone', () => {
+    expect(toGeminiSchema({ type: ['null'] })).toEqual({ nullable: true });
+  });
+
+  it('takes the first concrete type of a union and drops the rest', () => {
+    expect(toGeminiSchema({ type: ['integer', 'string'] })).toEqual({ type: 'INTEGER' });
+  });
+
+  it('ignores a non-string member of a type union', () => {
+    expect(toGeminiSchema({ type: [1, 'boolean'] })).toEqual({ type: 'BOOLEAN' });
+  });
+
+  it('leaves a type value that is neither a string nor a list to the generic walk', () => {
+    expect(toGeminiSchema({ type: 5 })).toEqual({ type: 5 });
+  });
+
+  it('leaves const values untouched', () => {
+    expect(toGeminiSchema({ const: { type: 'x' } })).toEqual({ const: { type: 'x' } });
+  });
+});

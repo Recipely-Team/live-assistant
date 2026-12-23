@@ -68,3 +68,52 @@ describe('LevelTimeline', () => {
     expect(kept).toBeLessThan(400);
   });
 });
+
+describe('LevelTimeline edges', () => {
+  it('ignores an empty chunk and a chunk with no sample rate', () => {
+    const timeline = new LevelTimeline();
+
+    timeline.push(new Float32Array(0), RATE, 0);
+    timeline.push(tone(0.1, 0.9), 0, 0);
+    timeline.push(tone(0.1, 0.9), -5, 0);
+
+    expect(timeline.levelAt(0.05)).toBe(0);
+    expect(timeline.remainingAt(0)).toBe(0);
+  });
+
+  it('keeps reading correctly after it compacts a long, fully played timeline', () => {
+    const timeline = new LevelTimeline();
+    timeline.push(tone(10, 0.5), RATE, 0);
+
+    expect(timeline.levelAt(9.99)).toBeGreaterThan(0);
+    expect(timeline.levelAt(10.5)).toBe(0);
+
+    timeline.push(tone(0.1, 0.9), RATE, 11);
+    expect(timeline.levelAt(11.05)).toBe(1);
+  });
+
+  it('reports the seconds still to be heard, and none once played', () => {
+    const timeline = new LevelTimeline();
+    timeline.push(tone(1, 0.5), RATE, 0);
+
+    expect(timeline.remainingAt(0.25)).toBeCloseTo(0.75);
+    expect(timeline.remainingAt(2)).toBe(0);
+  });
+
+  it('forgets everything on clear', () => {
+    const timeline = new LevelTimeline();
+    timeline.push(tone(1, 0.5), RATE, 0);
+
+    timeline.clear();
+
+    expect(timeline.levelAt(0.5)).toBe(0);
+    expect(timeline.remainingAt(0)).toBe(0);
+  });
+
+  it('reports silence in the gap before a chunk that starts later', () => {
+    const timeline = new LevelTimeline();
+    timeline.push(tone(0.1, 0.9), RATE, 5);
+
+    expect(timeline.levelAt(1)).toBe(0);
+  });
+});

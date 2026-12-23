@@ -304,3 +304,71 @@ describe('useAssistantLevels', () => {
     expect(levels.input.level()).toBe(0);
   });
 });
+
+describe('useLevelFrames timing', () => {
+  it('reports zero elapsed time on the first frame and the gap since the last after that', async () => {
+    const { controller } = setup();
+    const elapsed: number[] = [];
+    const Probe = () => {
+      useLevelFrames((_levels, seconds) => elapsed.push(seconds));
+      return null;
+    };
+    mount(controller, <Probe />);
+
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(elapsed[0]).toBe(0);
+    expect(elapsed.slice(1).every((seconds) => seconds > 0 && seconds < 0.1)).toBe(true);
+  });
+
+  it('calls the latest onFrame after a re-render, not the one it started with', async () => {
+    const { controller } = setup();
+    const calls: string[] = [];
+    const Probe = ({ tag }: { tag: string }) => {
+      useLevelFrames(() => calls.push(tag));
+      return null;
+    };
+    const renderer = mount(controller, <Probe tag="old" />);
+    act(() => {
+      renderer.update(
+        <AssistantProvider controller={controller}>
+          <Probe tag="new" />
+        </AssistantProvider>,
+      );
+    });
+    calls.length = 0;
+
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((tag) => tag === 'new')).toBe(true);
+  });
+
+  it('starts the frame loop again when re-enabled', async () => {
+    const { controller } = setup();
+    const frames: unknown[] = [];
+    const Probe = ({ enabled }: { enabled: boolean }) => {
+      useLevelFrames((levels) => frames.push(levels), enabled);
+      return null;
+    };
+    const renderer = mount(controller, <Probe enabled={false} />);
+    frames.length = 0;
+
+    act(() => {
+      renderer.update(
+        <AssistantProvider controller={controller}>
+          <Probe enabled />
+        </AssistantProvider>,
+      );
+    });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(frames.length).toBeGreaterThan(0);
+  });
+});

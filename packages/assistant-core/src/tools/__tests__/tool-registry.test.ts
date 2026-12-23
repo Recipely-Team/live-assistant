@@ -59,3 +59,52 @@ describe('ToolRegistry', () => {
     expect(registry.definitions().map((d) => d.name)).toEqual(['open']);
   });
 });
+
+describe('ToolRegistry failures', () => {
+  it('answers a tool that throws a non-Error without a message', async () => {
+    const registry = new ToolRegistry([
+      tool('odd', () => {
+        throw 'plain string';
+      }),
+    ]);
+
+    await expect(registry.run(call('odd'))).resolves.toEqual({
+      ok: false,
+      response: { ok: false, error: ToolError.Threw },
+    });
+  });
+
+  it('answers a tool that throws an Error with an empty message without a message key', async () => {
+    const registry = new ToolRegistry([
+      tool('blank', () => {
+        throw new Error('');
+      }),
+    ]);
+
+    await expect(registry.run(call('blank'))).resolves.toEqual({
+      ok: false,
+      response: { ok: false, error: ToolError.Threw },
+    });
+  });
+
+  it('reports a tool that returns ok false as a failed outcome', async () => {
+    const registry = new ToolRegistry([tool('refuses', () => ({ ok: false, error: 'nope' }))]);
+
+    await expect(registry.run(call('refuses'))).resolves.toEqual({
+      ok: false,
+      response: { ok: false, error: 'nope' },
+    });
+  });
+});
+
+describe('ToolRegistry unregistering', () => {
+  it('removes the tool when its own unregister runs, so the model gets UnknownTool', async () => {
+    const registry = new ToolRegistry();
+    const remove = registry.register(tool('open', () => ({ ok: true })));
+
+    remove();
+
+    expect(registry.definitions()).toEqual([]);
+    expect((await registry.run(call('open'))).response).toEqual({ ok: false, error: ToolError.UnknownTool });
+  });
+});

@@ -37,7 +37,6 @@ export function useLevelFrames(
       latest.current(SILENT, 0);
       return;
     }
-    let frame: number | null = null;
     let previous: number | null = null;
     const loop = (timestamp: number): void => {
       frame = requestAnimationFrame(loop);
@@ -45,9 +44,7 @@ export function useLevelFrames(
       previous = timestamp;
       latest.current({ input: controller.inputLevel.level(), output: controller.outputLevel.level() }, elapsed);
     };
-    frame = requestAnimationFrame(loop);
-    return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
-    };
+    let frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
   }, [controller, enabled]);
 }

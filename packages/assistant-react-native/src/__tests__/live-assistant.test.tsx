@@ -38,7 +38,7 @@ jest.mock('@live-assistant/audio', () => {
 });
 
 import { act, create } from 'react-test-renderer';
-import { AssistantFailureCode } from '@live-assistant/core';
+import { AssistantFailureCode, ToolRegistry } from '@live-assistant/core';
 import type { AssistantController, AssistantFailure } from '@live-assistant/core';
 import type { GeminiLiveCredentials } from '@live-assistant/gemini';
 import { LiveAssistant } from '../live-assistant';
@@ -202,5 +202,102 @@ describe('<LiveAssistant>', () => {
     rendered = undefined;
 
     expect(controller?.getState().status).toBe('idle');
+  });
+
+  it('uses the app’s own getConnection when it has one, passing the resumption handle through', async () => {
+    const getConnection = jest.fn(async () => credentials);
+    let held: Held | undefined;
+    act(() => {
+      rendered = create(<LiveAssistant getConnection={getConnection} onReady={(ready) => (held = ready)} />);
+    });
+
+    await act(async () => {
+      await held?.start();
+    });
+
+    expect(getConnection).toHaveBeenCalledWith({ resumptionHandle: undefined });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports a misuse with neither a token endpoint nor getConnection as a refused connection', async () => {
+    let held: Held | undefined;
+    act(() => {
+      rendered = create(<LiveAssistant {...(({ onReady: (ready: Held) => (held = ready) } as unknown) as React.ComponentProps<typeof LiveAssistant>)} />);
+    });
+
+    await act(async () => {
+      await held?.start();
+    });
+
+    expect(held?.getState().error?.code).toBe(AssistantFailureCode.ConnectionRefused);
+    expect(String((held?.getState().error?.cause as Error).message)).toContain('tokenEndpoint or getConnection');
+  });
+
+  it('sends the resumption handle and language to the endpoint, defaulting the language to en-US', async () => {
+    render();
+
+    await act(async () => {
+      await controller?.start();
+    });
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ body: JSON.stringify({ languageCode: 'en-US' }) }),
+    );
+  });
+
+  it('declares the app’s tools from an array, next to the page pack', () => {
+    render({ tools: [{ definition: { name: 'startTimer', description: 'Starts a timer' }, run: () => ({ ok: true }) }] });
+
+    expect(controller?.tools.definitions().map((definition) => definition.name)).toEqual(['startTimer', 'page']);
+  });
+
+  it('uses a ToolRegistry the app built as it is', () => {
+    const registry = new ToolRegistry([{ definition: { name: 'own', description: 'own' }, run: () => ({ ok: true }) }]);
+
+    render({ tools: registry });
+
+    expect(controller?.tools).toBe(registry);
+  });
+
+  it('leaves the page pack out when the app turns it off', () => {
+    render({ page: false });
+
+    expect(controller?.tools.definitions()).toEqual([]);
+  });
+
+  it('passes the page options through to the page pack', () => {
+    render({ page: { name: 'site' } });
+
+    expect(controller?.tools.definitions().map((definition) => definition.name)).toEqual(['site']);
+  });
+
+  it('applies the timing the app asked for', async () => {
+    render({ timing: { silenceTimeoutMs: 1_000 } });
+    await act(async () => {
+      await controller?.start();
+    });
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
+
+    expect(controller?.getState().endReason).toBe('silence');
+  });
+
+  it('reports each failure to onFailure once, and nothing when the app gave no handler', async () => {
+    (globalThis as { fetch?: unknown }).fetch = jest.fn(() => answer({}, false, 500));
+    const failures: AssistantFailure[] = [];
+    render({ onFailure: (failure) => failures.push(failure) });
+    await act(async () => {
+      await controller?.start();
+    });
+    expect(failures).toHaveLength(1);
+
+    let quiet!: ReturnType<typeof create>;
+    act(() => {
+      quiet = create(<LiveAssistant tokenEndpoint="https://api.example.com/assistant/token" />);
+    });
+    act(() => quiet.unmount());
   });
 });

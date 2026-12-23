@@ -82,7 +82,7 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
     title: document?.title,
   });
   const targets = (selectors: string): { readonly name: string; readonly element: ReturnType<typeof findTargets>[number]['element'] }[] =>
-    document === undefined ? [] : findTargets(document, selectors, root, maxTargets);
+    findTargets(document as PageDocument, selectors, root, maxTargets);
 
   const run = async (args: Readonly<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
     const action = args.action as PageActionType;

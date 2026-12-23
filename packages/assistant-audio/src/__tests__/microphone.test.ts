@@ -18,6 +18,7 @@ interface Probe {
   /** The options each recorder was created with. */
   recorderOptions: unknown[];
   stopped: number;
+  releaseFails?: boolean;
   deliver?: (event: unknown) => void;
 }
 
@@ -31,6 +32,7 @@ jest.mock('react-native-audio-api', () => {
       setSystemOptions: () => undefined,
       setAudioSessionActivity: async (active: boolean) => {
         at().sessionActive.push(active);
+        if (!active && at().releaseFails) throw new Error('session gone');
       },
     },
     AudioRecorder: class {
@@ -164,5 +166,62 @@ describe('Microphone level', () => {
     await microphone.stop();
 
     expect(microphone.level()).toBe(0);
+  });
+});
+
+describe('Microphone frames', () => {
+  it('hands each captured frame to the caller at the requested rate', async () => {
+    const frames: Float32Array[] = [];
+    await new Microphone(() => 1).start(16_000, (samples) => frames.push(samples));
+
+    probe().deliver?.({ buffer: { sampleRate: 48_000, getChannelData: () => new Float32Array(4_800).fill(0.2) } });
+
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.length).toBe(1_600);
+  });
+
+  it('reads a level from the wall clock when no clock is injected', async () => {
+    const microphone = new Microphone();
+    await microphone.start(16_000, () => undefined);
+
+    probe().deliver?.({ buffer: { sampleRate: 16_000, getChannelData: () => new Float32Array(1_600).fill(0.1) } });
+
+    expect(microphone.level()).toBeGreaterThan(0);
+  });
+
+  it('stops safely when it never started', async () => {
+    await expect(new Microphone().stop()).resolves.toBeUndefined();
+  });
+});
+
+describe('Microphone failures', () => {
+  it('still reports the recorder failure when handing the session back fails too', async () => {
+    probe().recorderThrows = true;
+    probe().releaseFails = true;
+
+    const result = await new Microphone().start(16_000, () => undefined);
+
+    expect(result).toEqual({
+      ok: false,
+      failure: { code: AssistantFailureCode.MicrophoneUnavailable, detail: 'recorder busy' },
+    });
+  });
+
+  it('does not open a recorder when permission is refused', async () => {
+    probe().answer = () => Promise.resolve('Denied');
+
+    const result = await new Microphone().start(16_000, () => undefined);
+
+    expect(result.ok).toBe(false);
+    expect(probe().recorderOptions).toEqual([]);
+  });
+
+  it('reports a refusal without a detail when the platform rejects with a non-Error', async () => {
+    probe().answer = () => Promise.reject('no activity');
+
+    expect(await new Microphone().ensureAccess()).toEqual({
+      ok: false,
+      failure: { code: AssistantFailureCode.MicrophoneDenied },
+    });
   });
 });

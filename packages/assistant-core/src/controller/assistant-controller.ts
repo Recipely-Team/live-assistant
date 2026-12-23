@@ -496,7 +496,7 @@ export class AssistantController<Connection> {
    * microphone hands the audio session back, and an output still open under
    * it can crash natively.
    */
-  private async teardown(reason: EndReasonType, error: AssistantFailure | null = null): Promise<void> {
+  private async teardown(reason: EndReasonType, error: AssistantFailure | null): Promise<void> {
     this.epoch += 1;
     this.clearTimer('gapTimer');
     this.clearTimer('answerTimer');
