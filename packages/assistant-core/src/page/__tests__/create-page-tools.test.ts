@@ -11,6 +11,7 @@ import { PageAction } from '../page-action';
 import type { PageDocument } from '../page-document';
 import type { PageElement } from '../page-element';
 import type { PageWindow } from '../page-window';
+import { ScreenRegistry } from '../../screen/screen-registry';
 
 type Recorded = { readonly clicked: string[]; readonly events: string[] };
 
@@ -191,17 +192,21 @@ describe('the page pack', () => {
     expect(asked[1]?.split(', ').every((part) => part.startsWith('main '))).toBe(true);
   });
 
-  it('offers nothing at all where there is no page and no router', () => {
-    expect(createPageTools({})).toEqual([]);
+  it('on a phone with nothing registered, answers no_page as it always did, and back is left out without a router', async () => {
+    const tool = only(createPageTools({ screen: new ScreenRegistry() }));
+
+    expect(tool.definition.parameters?.properties).toMatchObject({ action: { enum: ['read', 'list', 'navigate', 'press', 'type', 'scroll'] } });
+    expect(await tool.run({ action: PageAction.Read }, { id: '1', name: 'page', args: {} })).toEqual({ ok: false, error: 'no_page' });
   });
 
-  it('offers only navigate and back on a phone, where a router is the whole of it', async () => {
+  it('still navigates through the router on a phone whose screens register nothing', async () => {
     const router = { go: jest.fn(), back: jest.fn() };
-    const tool = only(createPageTools({ router }));
+    const tool = only(createPageTools({ router, screen: new ScreenRegistry() }));
 
-    expect(tool.definition.parameters?.properties).toMatchObject({ action: { enum: ['navigate', 'back'] } });
     await tool.run({ action: PageAction.Navigate, target: '/notes/42' }, { id: '1', name: 'page', args: {} });
     expect(router.go).toHaveBeenCalledWith('/notes/42');
+    await tool.run({ action: PageAction.Back }, { id: '2', name: 'page', args: {} });
+    expect(router.back).toHaveBeenCalled();
   });
 
   // A word the model is told about but nothing performs comes back as a failed

@@ -218,7 +218,46 @@ by hand is still there — see
 assistant reads the page, lists what is on it, follows links, presses buttons,
 fills fields and scrolls — from the live DOM, named as a screen reader would name
 them. `page: false` turns it off, `page: { actions: [...] }` narrows it, and on a
-phone `page: { router }` gives it your navigation in three functions.
+phone `page: { router }` gives it your navigation in three functions — and the
+[Readable components](#every-screen-readable-on-a-phone) give it the screen.
+
+## Every screen readable on a phone
+
+A phone has no DOM, so the page tool reads what your components **register**.
+Swap four React Native components for their drop-in twins and the assistant can
+read every screen aloud, press its buttons, follow its links, fill its fields
+and scroll it — with no per-screen code:
+
+| Instead of | Use | The assistant can |
+|---|---|---|
+| `Text` | `ReadableText` | read it |
+| `TextInput` | `ReadableTextInput` | read it and type into it (through `onChangeText`) |
+| `Pressable` | `ReadablePressable` | press it (`accessibilityRole="link"` makes it a link) |
+| `ScrollView` | `ReadableScrollView` | scroll it up, down, to the top or the bottom |
+
+```tsx
+import { ReadablePressable, ReadableText, ReadableTextInput } from '@live-assistant/react-native';
+
+<ReadableText>Your basket</ReadableText>
+<ReadableTextInput placeholder="Search" value={query} onChangeText={setQuery} />
+<ReadablePressable onPress={checkout}><ReadableText>Checkout</ReadableText></ReadablePressable>
+```
+
+- **Named as a screen reader names it**: `accessibilityLabel`, else the text or placeholder.
+  What is hidden from accessibility (`accessibilityElementsHidden`,
+  `importantForAccessibility="no-hide-descendants"`) is hidden from the assistant too — so the same
+  work makes the app better for VoiceOver and TalkBack users.
+- **Secrets are never read.** A field with `secureTextEntry`, or `isSecret` for one whose visibility can
+  be toggled, is listed by name so it can be filled, but its value never reaches the model.
+- **Only the screen in front.** A stack navigator keeps the screens underneath mounted; wrap each screen
+  so they are left out: `<AssistantScreenScope isFocused={navigation.isFocused}>`. Any function works,
+  so it fits any router.
+- **Spoken names match loosely**: case, accents and spacing are ignored, so "cafe" presses "Café" and
+  "kayit" presses "Kayıt".
+- **Your own components** join with `useScreenElement(kind, view)`; anything else can call
+  `sharedScreen.register(...)` from `@live-assistant/core`.
+- **The page tool is declared like any other**: hand `controller.tools.definitions()` to your token
+  server, and it includes `page`.
 
 ## Customising the widget
 

@@ -2,6 +2,7 @@ import type { PageActionType } from './page-action';
 import type { PageDocument } from './page-document';
 import type { PageRouter } from './page-router';
 import type { PageWindow } from './page-window';
+import type { ScreenRegistry } from '../screen/screen-registry';
 
 /**
  * How the page tool behaves. Every field is optional: the defaults are what an
@@ -32,4 +33,9 @@ export interface PageToolsOptions {
   readonly router?: PageRouter;
   readonly document?: PageDocument;
   readonly window?: PageWindow;
+  /**
+   * Where to read a screen that has no document (React Native). Defaults to the
+   * shared registry the `Readable*` components and `useScreenElement` join.
+   */
+  readonly screen?: ScreenRegistry;
 }
