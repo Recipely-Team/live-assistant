@@ -10,11 +10,18 @@
     "moduleResolution": "node16",
     "jsx": "react-jsx",
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
-  }
+  },
+  "///": "Not on: exactOptionalPropertyTypes (it would change how the published types treat `undefined` for every consumer \u2014 a breaking change, not a cleanup) and noPropertyAccessFromIndexSignature (41 sites, a style change; its own PR if wanted)."
 }

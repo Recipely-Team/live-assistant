@@ -5,14 +5,18 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
     name: Lint, typecheck, build, test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,7 +32,7 @@ jobs:
       # Before the tests: a package that cannot build is not publishable, and
       # `prepublishOnly` would only find that out at `npm publish`.
       - run: npm run build
-      - run: npm test
+      - run: npm run test:ci
       # Nothing else notices a link that leads nowhere, and these pages are
       # read on npmjs.com where a broken one is the reader's dead end.
       - run: npm run check:docs
@@ -36,6 +40,7 @@ jobs:
   pack:
     name: Every package packs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -53,6 +58,7 @@ jobs:
   example:
     name: The example still builds
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

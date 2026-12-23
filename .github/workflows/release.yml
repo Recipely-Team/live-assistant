@@ -34,6 +34,7 @@ jobs:
   release:
     name: Publish to npm
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -47,7 +48,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
-      - run: npm test
+      - run: npm run test:ci
       # The artifact gate, before anything leaves the machine.
       - run: npm run check:pack
 
