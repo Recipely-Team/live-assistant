@@ -26,7 +26,7 @@ const apiKey =
   [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEYS_PAID, process.env.GEMINI_API_KEYS, process.env.GEMINI_API_KEYS_FREE]
     .map((value) => (value ?? '').split(',')[0]?.trim() ?? '')
     .find((value) => value.length > 0) ?? '';
-const model = process.env.GEMINI_LIVE_MODEL ?? 'models/gemini-3.1-flash-live-preview';
+const model = process.env.GEMINI_LIVE_MODEL ?? 'models/gemini-live-1';
 const TIMEOUT_MS = 40_000;
 /** Gemini Live speaks 24 kHz PCM. */
 const OUTPUT_SAMPLE_RATE = 24_000;
