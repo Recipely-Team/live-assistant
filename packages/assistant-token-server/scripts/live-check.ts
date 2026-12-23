@@ -28,6 +28,12 @@ const apiKey =
     .find((value) => value.length > 0) ?? '';
 const model = process.env.GEMINI_LIVE_MODEL ?? 'models/gemini-3.1-flash-live-preview';
 const TIMEOUT_MS = 40_000;
+/** Gemini Live speaks 24 kHz PCM. */
+const OUTPUT_SAMPLE_RATE = 24_000;
+const TOKEN_LIFETIME_MS = 600_000;
+const TOKEN_START_WINDOW_MS = 60_000;
+const ERROR_EXCERPT_CHARS = 200;
+const CLOSE_REASON_CHARS = 150;
 
 const describe = (entry: TranscriptEntry): string =>
   entry.kind === 'tool' ? `tool:${entry.call.name}=${entry.status}` : `${entry.speaker}:${entry.text}`;
@@ -111,7 +117,7 @@ async function checkMintAndTools(): Promise<void> {
   });
   console.log('   tool args:', JSON.stringify(received));
   console.log('   transcript:', JSON.stringify(controller.getState().transcript.map(describe)));
-  console.log(`   audio: ${(audioSamples / 24_000).toFixed(1)} s`);
+  console.log(`   audio: ${(audioSamples / OUTPUT_SAMPLE_RATE).toFixed(1)} s`);
   await controller.stop();
 }
 
@@ -122,13 +128,13 @@ async function checkUnlockedToken(): Promise<void> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       uses: 1,
-      expireTime: new Date(now + 600_000).toISOString(),
-      newSessionExpireTime: new Date(now + 60_000).toISOString(),
+      expireTime: new Date(now + TOKEN_LIFETIME_MS).toISOString(),
+      newSessionExpireTime: new Date(now + TOKEN_START_WINDOW_MS).toISOString(),
     }),
   });
   const text = await response.text();
   if (!response.ok) {
-    console.log('2. unlocked mint refused:', response.status, text.slice(0, 200));
+    console.log('2. unlocked mint refused:', response.status, text.slice(0, ERROR_EXCERPT_CHARS));
     return;
   }
 
@@ -167,7 +173,7 @@ async function checkUnlockedToken(): Promise<void> {
       if (frame.serverContent?.turnComplete === true) resolve();
     };
     socket.onclose = (event) => {
-      console.log('2. socket closed', event.code, event.reason.slice(0, 150));
+      console.log('2. socket closed', event.code, event.reason.slice(0, CLOSE_REASON_CHARS));
       resolve();
     };
     setTimeout(resolve, TIMEOUT_MS);

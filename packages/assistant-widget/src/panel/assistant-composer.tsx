@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAssistantController } from '@live-assistant/react';
 import { useWidgetStrings } from '../strings/widget-strings-context';
 import { useWidgetTheme } from '../theme/widget-theme-context';
+import { SpacingFraction } from '../theme/spacing-fraction';
 
 const EMPTY = '';
 
@@ -20,7 +21,7 @@ export function AssistantComposer() {
   };
 
   return (
-    <View style={[styles.row, { gap: theme.spacing / 2 }]}>
+    <View style={[styles.row, { gap: theme.spacing * SpacingFraction.half }]}>
       <TextInput
         value={text}
         onChangeText={setText}
@@ -36,7 +37,7 @@ export function AssistantComposer() {
             fontSize: theme.fontSize,
             borderRadius: theme.radius,
             paddingHorizontal: theme.spacing,
-            paddingVertical: theme.spacing / 2,
+            paddingVertical: theme.spacing * SpacingFraction.half,
             backgroundColor: theme.colors.assistantBubble,
           },
         ]}
@@ -45,7 +46,7 @@ export function AssistantComposer() {
         accessibilityRole="button"
         accessibilityLabel={strings.send}
         onPress={send}
-        style={{ backgroundColor: theme.colors.primary, borderRadius: theme.radius, paddingHorizontal: theme.spacing, paddingVertical: theme.spacing / 2 }}
+        style={{ backgroundColor: theme.colors.primary, borderRadius: theme.radius, paddingHorizontal: theme.spacing, paddingVertical: theme.spacing * SpacingFraction.half }}
       >
         <Text style={{ color: theme.colors.onPrimary, fontSize: theme.fontSize }}>{strings.send}</Text>
       </Pressable>

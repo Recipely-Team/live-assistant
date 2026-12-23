@@ -44,6 +44,12 @@ module.exports = [
       'import/namespace': 'error',
       'import/no-duplicates': 'error',
       'live-assistant/one-declaration-per-file': 'error',
+      // A number says what it is: a named constant, a theme value, or an option
+      // default. 0, 1 and -1 are arithmetic, not values.
+      'no-magic-numbers': [
+        'error',
+        { ignore: [0, 1, -1], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true, ignoreClassFieldInitialValues: true },
+      ],
     },
   },
   {
@@ -54,6 +60,7 @@ module.exports = [
     rules: {
       'live-assistant/one-declaration-per-file': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
+      'no-magic-numbers': 'off',
     },
   },
 ];

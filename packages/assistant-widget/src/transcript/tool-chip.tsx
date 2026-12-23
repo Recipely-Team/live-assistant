@@ -3,6 +3,7 @@ import { ToolRunStatus } from '@live-assistant/core';
 import { useWidgetStrings } from '../strings/widget-strings-context';
 import { useWidgetTheme } from '../theme/widget-theme-context';
 import type { ToolEntry } from './tool-entry';
+import { SpacingFraction } from '../theme/spacing-fraction';
 
 export interface ToolChipProps {
   readonly entry: ToolEntry;
@@ -31,8 +32,8 @@ export function ToolChip({ entry }: ToolChipProps) {
           borderColor: failed ? theme.colors.danger : theme.colors.toolChip,
           borderRadius: theme.radius,
           paddingHorizontal: theme.spacing,
-          paddingVertical: theme.spacing / 4,
-          marginVertical: theme.spacing / 4,
+          paddingVertical: theme.spacing * SpacingFraction.quarter,
+          marginVertical: theme.spacing * SpacingFraction.quarter,
         },
       ]}
     >

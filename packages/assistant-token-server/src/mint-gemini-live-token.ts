@@ -7,8 +7,10 @@ import type { MintedGeminiToken } from './minted-gemini-token';
 import type { TokenFailure } from './token-failure';
 import { TokenFailureCode } from './token-failure-code';
 
-const SESSION_LIFETIME_MS = 30 * 60 * 1000;
-const START_WINDOW_MS = 60 * 1000;
+const MINUTE_MS = 60_000;
+const SESSION_LIFETIME_MINUTES = 30;
+const SESSION_LIFETIME_MS = SESSION_LIFETIME_MINUTES * MINUTE_MS;
+const START_WINDOW_MS = MINUTE_MS;
 const REQUEST_TIMEOUT_MS = 10_000;
 const SINGLE_USE = 1;
 const DETAIL_CHARS = 500;

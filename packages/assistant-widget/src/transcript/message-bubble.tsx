@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Speaker } from '@live-assistant/core';
 import { useWidgetTheme } from '../theme/widget-theme-context';
 import type { MessageEntry } from './message-entry';
+import { SpacingFraction } from '../theme/spacing-fraction';
 
 export interface MessageBubbleProps {
   readonly entry: MessageEntry;
@@ -33,8 +34,8 @@ export const MessageBubble = memo(function MessageBubble({ entry }: MessageBubbl
           backgroundColor: isUser ? theme.colors.userBubble : theme.colors.assistantBubble,
           borderRadius: theme.radius,
           paddingHorizontal: theme.spacing,
-          paddingVertical: theme.spacing / 2,
-          marginVertical: theme.spacing / 4,
+          paddingVertical: theme.spacing * SpacingFraction.half,
+          marginVertical: theme.spacing * SpacingFraction.quarter,
           opacity: entry.isFinal ? FULL : GROWING_OPACITY,
         },
       ]}

@@ -56,7 +56,7 @@ export function AssistantWidget({ theme, strings, placement = WidgetPlacement.Bo
   const isIdle = status === AssistantStatus.Idle;
   const { width: windowWidth } = useWindowDimensions();
   // A fixed width, so the panel does not jump as the first words arrive; never wider than the screen allows.
-  const width = Math.min(PANEL_WIDTH, windowWidth - EDGE * 2);
+  const width = Math.min(PANEL_WIDTH, windowWidth - EDGE - EDGE);
   const toggle = (): void => void (isIdle ? controller.start() : controller.stop());
 
   const floating =
