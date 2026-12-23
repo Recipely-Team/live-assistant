@@ -195,6 +195,6 @@ describe('useAssistantTool', () => {
     });
 
     act(() => renderer.unmount());
-    expect(tools.definitions()).toEqual([]);
+    expect(tools.definitions().map((definition) => definition.name)).not.toContain('scroll');
   });
 });

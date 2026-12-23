@@ -1,5 +1,6 @@
 import type { PageDocument } from './page-document';
 import type { PageElement } from './page-element';
+import { foldLabel } from '../screen/fold-label';
 
 const NOTHING = 0;
 const FIRST = 0;
@@ -64,9 +65,9 @@ export function findTargets(
  * button" on different days, and all three mean the one button on the screen.
  */
 export function matchTarget<T extends { readonly name: string }>(targets: readonly T[], wanted: string): T | undefined {
-  const needle = wanted.replace(/\s+/g, ' ').trim().toLowerCase();
+  const needle = foldLabel(wanted);
   if (needle.length === NOTHING) return undefined;
-  const named = (target: T): string => target.name.toLowerCase();
+  const named = (target: T): string => foldLabel(target.name);
   return (
     targets.find((target) => named(target) === needle) ??
     targets.find((target) => named(target).startsWith(needle)) ??

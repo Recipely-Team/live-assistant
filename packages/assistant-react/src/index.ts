@@ -7,3 +7,8 @@ export { useAssistantState } from './use-assistant-state';
 export { useAssistantTool } from './use-assistant-tool';
 export { useLevelFrames } from './use-level-frames';
 export { useTranscript } from './use-transcript';
+export { AssistantScreenScope } from './assistant-screen-scope';
+export type { AssistantScreenScopeProps } from './assistant-screen-scope';
+export { ScreenRegistryContext } from './screen-registry-context';
+export { useScreenElement } from './use-screen-element';
+export type { ScreenElementView } from './use-screen-element';

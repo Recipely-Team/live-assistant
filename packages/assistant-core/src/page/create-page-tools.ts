@@ -7,6 +7,8 @@ import { findTargets, matchTarget } from './page-targets';
 import { readText } from './page-text';
 import type { PageToolsOptions } from './page-tools-options';
 import type { PageWindow } from './page-window';
+import { runOnScreen } from '../screen/run-on-screen';
+import { sharedScreen } from '../screen/shared-screen';
 
 const DEFAULT_NAME = 'page';
 const DEFAULT_MAX_CHARACTERS = 4000;
@@ -52,9 +54,10 @@ const named = (targets: readonly { readonly name: string }[]): string[] => targe
  *   carries the names that ARE there. The model then picks one instead of
  *   repeating a guess, and the conversation never stalls on a call with no
  *   response — the registry's rule, kept here deliberately.
- * - **Without a document it is inert**, unless a `router` is supplied: on a
- *   phone the only two acts that mean anything are navigate and back, and
- *   those are the two the enum then offers.
+ * - **Without a document it reads the screen registry** (`screen`, by default
+ *   the shared one every `Readable*` component and `useScreenElement` joins):
+ *   the same actions, answered from what the app's components registered.
+ *   `back` needs a `router` there, since a phone has no history of its own.
  */
 export function createPageTools(options: PageToolsOptions = {}): AssistantTool[] {
   const document = options.document ?? globals.document;
@@ -63,10 +66,13 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
   const maxCharacters = options.maxCharacters ?? DEFAULT_MAX_CHARACTERS;
   const maxTargets = options.maxTargets ?? DEFAULT_MAX_TARGETS;
   const root = options.root;
+  const screen = document === undefined ? (options.screen ?? sharedScreen) : undefined;
 
   const wanted: readonly PageActionType[] = options.actions ?? Object.values(PageAction);
   const reachable = (action: PageActionType): boolean =>
-    document !== undefined || ((action === PageAction.Navigate || action === PageAction.Back) && router !== undefined);
+    action === PageAction.Back
+      ? document !== undefined || router !== undefined
+      : document !== undefined || screen !== undefined;
   const actions = wanted.filter(reachable);
   if (actions.length === NOTHING) return [];
 
@@ -83,8 +89,9 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
     const value = typeof args.value === 'string' ? args.value : undefined;
 
     if (!actions.includes(action)) return { ok: FAILED, error: 'unknown_action', actions };
-    if (document === undefined && action !== PageAction.Navigate && action !== PageAction.Back) {
-      return { ok: FAILED, error: 'no_page' };
+    if (document === undefined && action !== PageAction.Back) {
+      if (screen === undefined || (screen.isEmpty && action !== PageAction.Navigate)) return { ok: FAILED, error: 'no_page' };
+      return runOnScreen(screen, { action, target, value, maxCharacters, maxTargets, router, where });
     }
 
     if (action === PageAction.Read) {

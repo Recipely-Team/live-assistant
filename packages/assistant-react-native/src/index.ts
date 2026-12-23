@@ -27,3 +27,8 @@ export * from '@live-assistant/react';
 export * from '@live-assistant/widget';
 export { LiveAssistant } from './live-assistant';
 export type { LiveAssistantProps } from './live-assistant';
+export { ReadableText } from './readable-text';
+export { ReadableTextInput } from './readable-text-input';
+export type { ReadableTextInputProps } from './readable-text-input';
+export { ReadablePressable } from './readable-pressable';
+export { ReadableScrollView } from './readable-scroll-view';
