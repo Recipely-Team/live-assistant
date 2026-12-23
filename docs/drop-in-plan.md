@@ -72,7 +72,7 @@ only talk.
 
 - [x] `npm run check` + `npm run check:example` green
 - [x] 0.3.0: explicit `npm version 0.3.0 --workspaces --include-workspace-root`, tag, push
-- [x] publish by hand — trusted publishing is still unconfigured on npmjs.com, so the tag job 404s (see CONTRIBUTING.md §Releasing)
+- [x] publish by hand — trusted publishing was unconfigured then; since 2026-12-23 the tag job stages releases for approval (see CONTRIBUTING.md §Releasing)
 - [x] Recipely: bump to 0.3.0 and pass `page: false` — it has its own fifty-word vocabulary and two overlapping ones compete for the same sentence; branch → four gates → PR → `dev`
 
 ## Verification
