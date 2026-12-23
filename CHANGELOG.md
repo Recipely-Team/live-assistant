@@ -6,6 +6,8 @@ All seven `@live-assistant/*` packages share one version. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
 ### Added
 - `PageToolError` / `PageToolErrorType` (core): the failure words the page tool and the phone screen
   runner answer with, exported so an app can match on them.
@@ -49,7 +51,8 @@ All seven `@live-assistant/*` packages share one version. The format follows
 ### Added
 - `<LiveAssistant>`: one component is the whole integration, and it can act on the web page.
 
-[Unreleased]: https://github.com/Recipely-Team/live-assistant/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Recipely-Team/live-assistant/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Recipely-Team/live-assistant/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Recipely-Team/live-assistant/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Recipely-Team/live-assistant/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Recipely-Team/live-assistant/compare/v0.3.5...v0.4.0
