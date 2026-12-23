@@ -40,6 +40,12 @@ short enough to read in one sitting.
 its consumer could not do without, and the consumer wrote it again — worse, in
 one case. A library is judged by what the integrator still has to invent.
 
+## Wire format
+
+| Symptom | Root cause | What prevents it now |
+|---|---|---|
+| A frame that arrived as a slice of a larger buffer (a `Uint8Array` subarray, a pooled Node `Buffer`) decoded the bytes around it as well and failed to parse, so the event was silently dropped | `decodeFrame` decoded `data.buffer`, which ignores the view's `byteOffset` and `byteLength` | It decodes the view itself, which honours both; a test delivers a slice out of a larger buffer and expects its own event |
+
 ## The rule these share
 
 A gate that reads the working tree cannot see a packaging bug. Lint, typecheck,

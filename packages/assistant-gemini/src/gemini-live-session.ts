@@ -87,7 +87,7 @@ function authenticatedUrl(credentials: GeminiLiveCredentials): string {
 function decodeFrame(data: unknown): string | null {
   if (isString(data)) return data;
   if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
-  if (ArrayBuffer.isView(data)) return new TextDecoder().decode(data.buffer as ArrayBuffer);
+  if (ArrayBuffer.isView(data)) return new TextDecoder().decode(data);
   return null;
 }
 

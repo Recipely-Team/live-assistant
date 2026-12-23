@@ -6,6 +6,10 @@ All seven `@live-assistant/*` packages share one version. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `GeminiLiveSession` (gemini): a frame delivered as a slice of a larger buffer is decoded from its own
+  bytes, not from the whole buffer behind it.
+
 ## [0.5.1] - 2026-12-23
 
 ### Added

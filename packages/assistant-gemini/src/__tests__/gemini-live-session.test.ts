@@ -398,6 +398,18 @@ describe('GeminiLiveSession', () => {
       expect(events).toEqual([{ kind: SessionEventKind.Usage, totalTokens: 5 }]);
     });
 
+    it('a frame that arrives as a slice of a larger buffer decodes only its own bytes', async () => {
+      const { socket, events } = await connected();
+      events.length = 0;
+      const payload = new TextEncoder().encode(JSON.stringify({ usageMetadata: { totalTokenCount: 9 } }));
+      const pool = new Uint8Array(payload.length + 40).fill(0x7a);
+      pool.set(payload, 17);
+
+      socket.onmessage?.({ data: pool.subarray(17, 17 + payload.length) });
+
+      expect(events).toEqual([{ kind: SessionEventKind.Usage, totalTokens: 9 }]);
+    });
+
     it('still reads a text frame, so a proxy that reframes them keeps working', async () => {
       const { socket, events } = await connected();
       events.length = 0;
