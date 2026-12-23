@@ -3,6 +3,7 @@ import type { AssistantState } from '@live-assistant/core';
 import { useAssistantController, useAssistantState } from '@live-assistant/react';
 import { useWidgetStrings } from '../strings/widget-strings-context';
 import { useWidgetTheme } from '../theme/widget-theme-context';
+import { SpacingFraction } from '../theme/spacing-fraction';
 
 const selectMuted = (state: AssistantState) => state.isMuted;
 
@@ -12,7 +13,7 @@ export function AssistantControls() {
   const strings = useWidgetStrings();
   const controller = useAssistantController();
   const isMuted = useAssistantState(selectMuted);
-  const pill = { borderRadius: theme.radius, paddingHorizontal: theme.spacing, paddingVertical: theme.spacing / 2 };
+  const pill = { borderRadius: theme.radius, paddingHorizontal: theme.spacing, paddingVertical: theme.spacing * SpacingFraction.half };
 
   return (
     <View style={[styles.row, { gap: theme.spacing }]}>

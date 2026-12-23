@@ -40,6 +40,8 @@ export { float32ToPcm16Base64, pcm16Base64ToFloat32, resample } from './audio/pc
 export { createPageTools } from './page/create-page-tools';
 export { PageAction } from './page/page-action';
 export type { PageActionType } from './page/page-action';
+export { PageToolError } from './page/page-tool-error';
+export type { PageToolErrorType } from './page/page-tool-error-type';
 export type { PageToolsOptions } from './page/page-tools-options';
 export type { PageRouter } from './page/page-router';
 export type { PageDocument } from './page/page-document';

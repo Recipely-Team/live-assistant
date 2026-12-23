@@ -9,6 +9,7 @@ import type { PageToolsOptions } from './page-tools-options';
 import type { PageWindow } from './page-window';
 import { runOnScreen } from '../screen/run-on-screen';
 import { sharedScreen } from '../screen/shared-screen';
+import { PageToolError } from './page-tool-error';
 
 const DEFAULT_NAME = 'page';
 const DEFAULT_MAX_CHARACTERS = 4000;
@@ -88,9 +89,9 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
     const target = typeof args.target === 'string' ? args.target : undefined;
     const value = typeof args.value === 'string' ? args.value : undefined;
 
-    if (!actions.includes(action)) return { ok: FAILED, error: 'unknown_action', actions };
+    if (!actions.includes(action)) return { ok: FAILED, error: PageToolError.UnknownAction, actions };
     if (document === undefined && action !== PageAction.Back) {
-      if (screen === undefined || (screen.isEmpty && action !== PageAction.Navigate)) return { ok: FAILED, error: 'no_page' };
+      if (screen === undefined || (screen.isEmpty && action !== PageAction.Navigate)) return { ok: FAILED, error: PageToolError.NoPage };
       return runOnScreen(screen, { action, target, value, maxCharacters, maxTargets, router, where });
     }
 
@@ -111,12 +112,12 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
     if (action === PageAction.Back) {
       if (router !== undefined) await router.back();
       else if (window?.history?.back !== undefined) window.history.back();
-      else return { ok: FAILED, error: 'no_history' };
+      else return { ok: FAILED, error: PageToolError.NoHistory };
       return { ok: OK, ...where() };
     }
 
     if (action === PageAction.Navigate) {
-      if (target === undefined) return { ok: FAILED, error: 'missing_target' };
+      if (target === undefined) return { ok: FAILED, error: PageToolError.MissingTarget };
       const links = targets(LINKS);
       const link = matchTarget(links, target);
       if (link !== undefined) {
@@ -128,28 +129,28 @@ export function createPageTools(options: PageToolsOptions = {}): AssistantTool[]
         return { ok: OK, followed: target, ...where() };
       }
       if (/^([a-z]+:)?\/\//.test(target) || target.startsWith('/')) {
-        if (window?.location?.assign === undefined) return { ok: FAILED, error: 'no_page' };
+        if (window?.location?.assign === undefined) return { ok: FAILED, error: PageToolError.NoPage };
         window.location.assign(target);
         return { ok: OK, followed: target };
       }
-      return { ok: FAILED, error: 'no_match', links: named(links) };
+      return { ok: FAILED, error: PageToolError.NoMatch, links: named(links) };
     }
 
     if (action === PageAction.Press) {
-      if (target === undefined) return { ok: FAILED, error: 'missing_target' };
+      if (target === undefined) return { ok: FAILED, error: PageToolError.MissingTarget };
       const pressable = [...targets(BUTTONS), ...targets(LINKS)];
       const found = matchTarget(pressable, target);
-      if (found === undefined) return { ok: FAILED, error: 'no_match', buttons: named(pressable) };
+      if (found === undefined) return { ok: FAILED, error: PageToolError.NoMatch, buttons: named(pressable) };
       found.element.click();
       return { ok: OK, pressed: found.name, ...where() };
     }
 
     if (action === PageAction.Type) {
-      if (target === undefined) return { ok: FAILED, error: 'missing_target' };
-      if (value === undefined) return { ok: FAILED, error: 'missing_value' };
+      if (target === undefined) return { ok: FAILED, error: PageToolError.MissingTarget };
+      if (value === undefined) return { ok: FAILED, error: PageToolError.MissingValue };
       const fields = targets(FIELDS);
       const field = matchTarget(fields, target);
-      if (field === undefined) return { ok: FAILED, error: 'no_match', fields: named(fields) };
+      if (field === undefined) return { ok: FAILED, error: PageToolError.NoMatch, fields: named(fields) };
       setFieldValue(field.element, value);
       return { ok: OK, field: field.name, value };
     }

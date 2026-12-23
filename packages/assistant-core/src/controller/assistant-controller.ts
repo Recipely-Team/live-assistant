@@ -32,10 +32,10 @@ import type { EndReasonType } from './end-reason';
  * - `echoTailMs` — the speaker rings on after the last sample.
  * - `maxHandovers` — a server re-issuing `goAway` at once would otherwise loop.
  */
-const DEFAULT_TIMING = {
+const DEFAULT_TIMING: Required<NonNullable<AssistantControllerOptions<unknown>['timing']>> = {
   utteranceGapMs: 1_200,
   answerTimeoutMs: 12_000,
-  silenceTimeoutMs: 90_000 as number | null,
+  silenceTimeoutMs: 90_000,
   echoTailMs: 250,
   maxHandovers: 3,
 };

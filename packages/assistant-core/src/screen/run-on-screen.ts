@@ -5,6 +5,7 @@ import { matchTarget } from '../page/page-targets';
 import { ScreenElementKind } from './screen-element-kind';
 import type { ScreenRegistry } from './screen-registry';
 import type { ScreenTarget } from './screen-target';
+import { PageToolError } from '../page/page-tool-error';
 
 /** What one call asks for, already checked against the offered actions. */
 interface ScreenCall {
@@ -48,13 +49,13 @@ export async function runOnScreen(screen: ScreenRegistry, call: ScreenCall): Pro
   if (action === PageAction.Scroll) {
     const scrollers = targets(SCROLLERS);
     const scroller = (target === undefined ? undefined : matchTarget(scrollers, target)) ?? scrollers[0];
-    if (scroller === undefined) return { ok: false, error: 'nothing_to_scroll' };
+    if (scroller === undefined) return { ok: false, error: PageToolError.NothingToScroll };
     const way = value ?? DOWN;
     scroller.element.scroll?.(way);
     return { ok: true, scrolled: way };
   }
 
-  if (target === undefined) return { ok: false, error: 'missing_target' };
+  if (target === undefined) return { ok: false, error: PageToolError.MissingTarget };
 
   if (action === PageAction.Navigate) {
     const links = targets(LINKS);
@@ -63,7 +64,7 @@ export async function runOnScreen(screen: ScreenRegistry, call: ScreenCall): Pro
       link.element.press?.();
       return { ok: true, followed: link.name, ...call.where() };
     }
-    if (call.router === undefined) return { ok: false, error: 'no_match', links: names(links) };
+    if (call.router === undefined) return { ok: false, error: PageToolError.NoMatch, links: names(links) };
     await call.router.go(target);
     return { ok: true, followed: target, ...call.where() };
   }
@@ -71,15 +72,15 @@ export async function runOnScreen(screen: ScreenRegistry, call: ScreenCall): Pro
   if (action === PageAction.Press) {
     const pressable = [...targets(BUTTONS), ...targets(LINKS)];
     const found = matchTarget(pressable, target);
-    if (found === undefined) return { ok: false, error: 'no_match', buttons: names(pressable) };
+    if (found === undefined) return { ok: false, error: PageToolError.NoMatch, buttons: names(pressable) };
     found.element.press?.();
     return { ok: true, pressed: found.name, ...call.where() };
   }
 
-  if (value === undefined) return { ok: false, error: 'missing_value' };
+  if (value === undefined) return { ok: false, error: PageToolError.MissingValue };
   const fields = targets(FIELDS);
   const field = matchTarget(fields, target);
-  if (field === undefined) return { ok: false, error: 'no_match', fields: names(fields) };
+  if (field === undefined) return { ok: false, error: PageToolError.NoMatch, fields: names(fields) };
   field.element.setValue?.(value);
   return { ok: true, field: field.name, ...(field.element.isSecret?.() === true ? {} : { value }) };
 }
