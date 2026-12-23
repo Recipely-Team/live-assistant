@@ -1,24 +1,14 @@
 name: Release
 
-# Publishes every package at the version in the tag.
+# Stages every package at the version in the tag; a maintainer approves each
+# one on npmjs.com before it is public.
 #
-# TWO WAYS TO AUTHENTICATE, and the job takes whichever exists:
-#
-# 1. **Trusted publishing** (preferred): npm exchanges GitHub's OIDC token for a
-#    short-lived grant, and no credential lives in this repository. It needs
-#    each package to name this workflow once on npmjs.com (package Settings ->
-#    Trusted publisher -> GitHub Actions) — seven web forms, and until all seven
-#    are filled in the registry answers `404 Not Found - PUT`, which reads like a
-#    missing package rather than a missing grant.
-# 2. **An `NPM_TOKEN` secret**: a granular access token with write access to the
-#    `@live-assistant` scope. One web form and one `gh secret set`.
-#
-# The second exists because the first never got configured, and four releases in
-# a row were published by hand instead — the fourth of them half-finished when a
-# one-time password expired between packages. A token in a secret is a real cost
-# and it is smaller than that: it is revocable, scoped to one npm scope, and it
-# becomes dead weight the moment trusted publishing is set up, because npm
-# prefers OIDC when both are available.
+# AUTHENTICATION is trusted publishing only: npm exchanges GitHub's OIDC token
+# for a short-lived grant, and no credential lives in this repository. Each of
+# the seven packages names this workflow on npmjs.com (Settings -> Trusted
+# publisher -> GitHub Actions), allowed only `npm stage publish` — configured
+# 2026-12-23. A package without that form answers `404 Not Found - PUT`, which
+# reads like a missing package rather than a missing grant.
 #
 # To release: bump locally and push the tag.
 #
@@ -51,8 +41,8 @@ jobs:
           node-version: '22'
           cache: npm
           registry-url: 'https://registry.npmjs.org'
-      # Trusted publishing needs npm 11.5.1 or later; node 22 ships npm 10.
-      - run: npm install -g npm@^11.5.1
+      # Staged publishing needs npm 11.15.0 or later; node 22 ships npm 10.
+      - run: npm install -g npm@^11.15.0
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -73,22 +63,21 @@ jobs:
 
       # One step, not seven, and it can be re-run.
       #
-      # WHY IT SKIPS WHAT IS ALREADY THERE: 0.3.4 went out by hand because this
-      # job could not authenticate, and the one-time password expired after two
-      # of the seven packages — leaving a half-published release that a re-run
-      # of seven plain `npm publish` calls would have failed on immediately, at
-      # the first package that already existed. A release job is worth nothing
-      # if it cannot finish a release that stopped halfway.
+      # STAGED, NOT PUBLISHED: each package's trusted publisher on npmjs.com
+      # allows only `npm stage publish`. This job puts the seven tarballs in
+      # npm's staging area; nothing is public until a maintainer approves each
+      # one on npmjs.com (or `npm stage approve <id>`) with 2FA. A stolen
+      # workflow can therefore stage, never release.
       #
-      # Anything OTHER than "this exact version is already published" still
-      # fails the job: `npm view` decides, so a genuine refusal is not confused
-      # with an idempotent skip.
+      # WHY IT SKIPS WHAT IS ALREADY THERE: 0.3.4 went out by hand and stopped
+      # halfway when the one-time password expired. A re-run must finish such a
+      # release, so a version already published or already staged is skipped.
+      # Anything else still fails the job.
       #
-      # Dependency order is kept: a package cannot install before the packages
-      # it pins exist at that version.
-      - name: Publish every package that is not already at this version
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # `npm stage` does not understand workspaces, so it runs inside each
+      # package folder. Dependency order is kept, and approvals should follow
+      # it too: a package cannot install before the packages it pins exist.
+      - name: Stage every package that is not already at this version
         run: |
           set -u
           version="$(node -p "require('./packages/assistant-core/package.json').version")"
@@ -98,6 +87,11 @@ jobs:
               echo "::notice::$name@$version is already published — skipping"
               continue
             fi
-            echo "publishing $name@$version"
-            npm publish -w "$name"
+            if npm stage list "$name" 2>/dev/null | grep -qF "$version"; then
+              echo "::notice::$name@$version is already staged — skipping"
+              continue
+            fi
+            echo "staging $name@$version"
+            (cd "packages/assistant-$pkg" && npm stage publish)
           done
+          echo "::notice::Staged. Approve each package on npmjs.com, in this order: core, gemini, audio, react, token-server, widget, react-native."
