@@ -1,0 +1,2 @@
+# Fast half of `npm run check`; CI runs the whole of it.
+npm run check:fast

@@ -15,16 +15,18 @@
   ],
   "scripts": {
     "build": "npm run build -w @live-assistant/core && npm run build -w @live-assistant/gemini && npm run build -w @live-assistant/audio && npm run build -w @live-assistant/react && npm run build -w @live-assistant/token-server && npm run build -w @live-assistant/widget && npm run build -w @live-assistant/react-native",
-    "prepare": "npm run build",
+    "prepare": "npm run build && husky",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run check:links && npm run check:native && npm run check:pack && npm run check:docs",
+    "check": "npm run lint && npm run typecheck && npm run build && npm run test:ci && npm run check:links && npm run check:native && npm run check:pack && npm run check:docs",
     "check:pack": "node scripts/assert-tarballs.mjs",
     "check:docs": "node scripts/assert-doc-links.mjs",
     "check:example": "npm run typecheck -w @live-assistant/example-expo-app && npm run config -w @live-assistant/example-expo-app && npm run build:web -w @live-assistant/example-expo-app",
     "check:links": "node scripts/assert-workspace-links.mjs",
-    "check:native": "node scripts/assert-native-resolution.mjs"
+    "check:native": "node scripts/assert-native-resolution.mjs",
+    "test:ci": "jest --ci --coverage",
+    "check:fast": "npm run lint && npm run typecheck"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
@@ -38,6 +40,7 @@
     "eslint": "^9.25.0",
     "eslint-import-resolver-typescript": "^3.7.0",
     "eslint-plugin-import": "^2.31.0",
+    "husky": "^9.1.7",
     "jest": "^29.7.0",
     "react": "19.2.0",
     "react-native": "0.83.6",
